@@ -1,19 +1,23 @@
+//! BlueZ adapter and device helpers. On platforms without BlueZ (macOS,
+//! Windows) the same functions exist and report that Bluetooth is unavailable,
+//! so the window and CLI still build and explain the problem.
+
 use anyhow::Result;
+
+#[cfg(target_os = "linux")]
 use bluer::{Adapter, Session};
 
+#[cfg(target_os = "linux")]
 pub struct Bt {
     pub adapter: Adapter,
     pub session: Session,
 }
 
-pub async fn open() -> Result<Bt> {
-    let session = Session::new().await?;
-    let adapter = session.default_adapter().await?;
-    Ok(Bt {
-        adapter,
-        session,
-    })
-}
+#[cfg(not(target_os = "linux"))]
+pub struct Bt;
+
+#[cfg(not(target_os = "linux"))]
+const UNSUPPORTED: &str = "Bluetooth bridging needs Linux with BlueZ";
 
 #[derive(Clone, Debug)]
 pub struct DeviceInfo {
@@ -25,9 +29,36 @@ pub struct DeviceInfo {
     pub kind: &'static str,
 }
 
+#[derive(Clone, Debug)]
+pub struct AdapterState {
+    pub address: String,
+    pub alias: String,
+    pub powered: bool,
+    pub discoverable: bool,
+    pub pairable: bool,
+}
+
+#[derive(Debug)]
+pub struct PairPrompt {
+    pub device: String,
+    pub passkey: u32,
+    pub reply: tokio::sync::oneshot::Sender<bool>,
+}
+
+pub fn pair_outcome(reply: Option<bool>) -> Result<(), &'static str> {
+    match reply {
+        Some(true) => Ok(()),
+        Some(false) => Err("pairing rejected"),
+        None => Err("pairing cancelled"),
+    }
+}
+
+#[cfg(target_os = "linux")]
 const A2DP_SOURCE: &str = "0000110a-0000-1000-8000-00805f9b34fb";
+#[cfg(target_os = "linux")]
 const A2DP_SINK: &str = "0000110b-0000-1000-8000-00805f9b34fb";
 
+#[cfg(target_os = "linux")]
 fn classify(uuids: impl IntoIterator<Item = String>) -> &'static str {
     let mut source = false;
     let mut sink = false;
@@ -47,6 +78,19 @@ fn classify(uuids: impl IntoIterator<Item = String>) -> &'static str {
     }
 }
 
+#[cfg(target_os = "linux")]
+pub async fn open() -> Result<Bt> {
+    let session = Session::new().await?;
+    let adapter = session.default_adapter().await?;
+    Ok(Bt { adapter, session })
+}
+
+#[cfg(not(target_os = "linux"))]
+pub async fn open() -> Result<Bt> {
+    anyhow::bail!(UNSUPPORTED)
+}
+
+#[cfg(target_os = "linux")]
 pub async fn devices(bt: &Bt) -> Result<Vec<DeviceInfo>> {
     let mut out = Vec::new();
     for addr in bt.adapter.device_addresses().await? {
@@ -77,24 +121,25 @@ pub async fn devices(bt: &Bt) -> Result<Vec<DeviceInfo>> {
     Ok(out)
 }
 
+#[cfg(not(target_os = "linux"))]
+pub async fn devices(_bt: &Bt) -> Result<Vec<DeviceInfo>> {
+    anyhow::bail!(UNSUPPORTED)
+}
+
+#[cfg(target_os = "linux")]
 pub async fn set_powered(bt: &Bt, on: bool) -> Result<()> {
     bt.adapter.set_powered(on).await?;
     Ok(())
 }
 
-/// Disconnects the phone entirely, which closes its audio stream and drops the
-/// speaker link PipeWire created for it.
-pub async fn disconnect(bt: &Bt, address: &str) -> Result<()> {
-    let addr: bluer::Address = address.parse()?;
-    let dev = bt.adapter.device(addr)?;
-    if dev.is_connected().await? {
-        dev.disconnect().await?;
-    }
-    Ok(())
+#[cfg(not(target_os = "linux"))]
+pub async fn set_powered(_bt: &Bt, _on: bool) -> Result<()> {
+    anyhow::bail!(UNSUPPORTED)
 }
 
 /// Connects or disconnects the phone's A2DP source profile. While it is
 /// connected the phone treats this laptop as its audio output and streams to it.
+#[cfg(target_os = "linux")]
 pub async fn set_phone_audio(bt: &Bt, address: &str, on: bool) -> Result<()> {
     let addr: bluer::Address = address.parse()?;
     let dev = bt.adapter.device(addr)?;
@@ -107,11 +152,23 @@ pub async fn set_phone_audio(bt: &Bt, address: &str, on: bool) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(target_os = "linux"))]
+pub async fn set_phone_audio(_bt: &Bt, _address: &str, _on: bool) -> Result<()> {
+    anyhow::bail!(UNSUPPORTED)
+}
+
+#[cfg(target_os = "linux")]
 pub async fn set_discoverable(bt: &Bt, on: bool) -> Result<()> {
     bt.adapter.set_discoverable(on).await?;
     Ok(())
 }
 
+#[cfg(not(target_os = "linux"))]
+pub async fn set_discoverable(_bt: &Bt, _on: bool) -> Result<()> {
+    anyhow::bail!(UNSUPPORTED)
+}
+
+#[cfg(target_os = "linux")]
 pub async fn connect(bt: &Bt, address: &str) -> Result<()> {
     let addr: bluer::Address = address.parse()?;
     let dev = bt.adapter.device(addr)?;
@@ -121,6 +178,12 @@ pub async fn connect(bt: &Bt, address: &str) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(target_os = "linux"))]
+pub async fn connect(_bt: &Bt, _address: &str) -> Result<()> {
+    anyhow::bail!(UNSUPPORTED)
+}
+
+#[cfg(target_os = "linux")]
 pub async fn prepare(bt: &Bt, name: Option<String>, discoverable_secs: u32) -> Result<()> {
     bt.adapter.set_powered(true).await?;
     bt.adapter.set_pairable(true).await?;
@@ -134,21 +197,12 @@ pub async fn prepare(bt: &Bt, name: Option<String>, discoverable_secs: u32) -> R
     Ok(())
 }
 
-#[derive(Debug)]
-pub struct PairPrompt {
-    pub device: String,
-    pub passkey: u32,
-    pub reply: tokio::sync::oneshot::Sender<bool>,
+#[cfg(not(target_os = "linux"))]
+pub async fn prepare(_bt: &Bt, _name: Option<String>, _discoverable_secs: u32) -> Result<()> {
+    anyhow::bail!(UNSUPPORTED)
 }
 
-pub fn pair_outcome(reply: Option<bool>) -> Result<(), &'static str> {
-    match reply {
-        Some(true) => Ok(()),
-        Some(false) => Err("pairing rejected"),
-        None => Err("pairing cancelled"),
-    }
-}
-
+#[cfg(target_os = "linux")]
 pub async fn pair(bt: &Bt, address: &str) -> Result<()> {
     let addr: bluer::Address = address.parse()?;
     let dev = bt.adapter.device(addr)?;
@@ -157,8 +211,14 @@ pub async fn pair(bt: &Bt, address: &str) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(target_os = "linux"))]
+pub async fn pair(_bt: &Bt, _address: &str) -> Result<()> {
+    anyhow::bail!(UNSUPPORTED)
+}
+
 /// Discovers for up to `secs` seconds, or until `stop` fires, then returns the
 /// unpaired devices seen so far.
+#[cfg(target_os = "linux")]
 pub async fn scan(
     bt: &Bt,
     secs: u64,
@@ -188,6 +248,16 @@ pub async fn scan(
         .collect())
 }
 
+#[cfg(not(target_os = "linux"))]
+pub async fn scan(
+    _bt: &Bt,
+    _secs: u64,
+    _stop: tokio::sync::oneshot::Receiver<()>,
+) -> Result<Vec<DeviceInfo>> {
+    anyhow::bail!(UNSUPPORTED)
+}
+
+#[cfg(target_os = "linux")]
 pub async fn register_pairing_agent(
     bt: &Bt,
     tx: tokio::sync::mpsc::UnboundedSender<PairPrompt>,
@@ -216,15 +286,15 @@ pub async fn register_pairing_agent(
     Ok(bt.session.register_agent(agent).await?)
 }
 
-#[derive(Clone, Debug)]
-pub struct AdapterState {
-    pub address: String,
-    pub alias: String,
-    pub powered: bool,
-    pub discoverable: bool,
-    pub pairable: bool,
+#[cfg(not(target_os = "linux"))]
+pub async fn register_pairing_agent(
+    _bt: &Bt,
+    _tx: tokio::sync::mpsc::UnboundedSender<PairPrompt>,
+) -> Result<()> {
+    anyhow::bail!(UNSUPPORTED)
 }
 
+#[cfg(target_os = "linux")]
 pub async fn adapter_state(bt: &Bt) -> Result<AdapterState> {
     Ok(AdapterState {
         address: bt.adapter.address().await?.to_string(),
@@ -233,6 +303,11 @@ pub async fn adapter_state(bt: &Bt) -> Result<AdapterState> {
         discoverable: bt.adapter.is_discoverable().await?,
         pairable: bt.adapter.is_pairable().await?,
     })
+}
+
+#[cfg(not(target_os = "linux"))]
+pub async fn adapter_state(_bt: &Bt) -> Result<AdapterState> {
+    anyhow::bail!(UNSUPPORTED)
 }
 
 #[cfg(test)]

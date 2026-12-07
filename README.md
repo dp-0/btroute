@@ -175,13 +175,11 @@ Pair it from the GUI or your system Bluetooth settings, then use `bridge connect
 
 ## macOS
 
-- The tray icon uses the macOS menu bar (status item). Settings, tray, and start
-  at login are platform-specific code paths for Linux and macOS.
-- Phone audio routing is not available on macOS. The Bluetooth stack (BlueZ) and the
-  audio server (PipeWire, `pactl`, `pw-cli`, `pw-loopback`) are Linux-only, so the
-  bridge reports "bluetooth unavailable" and cannot relay audio there.
-- The tray and start-at-login code was type-checked for macOS, but the full app
-  was not built or run on macOS.
+- The window, Settings tab, status-bar (tray) icon, and start at login build on macOS.
+- Bluetooth bridging does not work on macOS. BlueZ and PipeWire are Linux-only, so
+  the bridge reports "Bluetooth bridging needs Linux with BlueZ" and cannot relay audio.
+- The whole workspace type-checks for macOS (`cargo check --workspace --target aarch64-apple-darwin`).
+  A native `cargo build --release -p bridge` on a Mac is the real test.
 
 ## Layout
 
@@ -189,7 +187,7 @@ Pair it from the GUI or your system Bluetooth settings, then use `bridge connect
 Cargo.toml                  workspace
 crates/bt-bridge/           shared library (crate bt_bridge)
   lib.rs                    crate root
-  bt.rs                     BlueZ adapter/device helpers, pairing agent (bluer)
+  bt.rs                     Bluetooth helpers (BlueZ via bluer on Linux; reports unavailable elsewhere)
   audio.rs                  pactl/pw-cli state, pw-loopback lifecycle
   engine.rs                 background engine used by the window (Cmd/Event channels)
   state.rs                  saved bridged-phone state (bridged.tsv)

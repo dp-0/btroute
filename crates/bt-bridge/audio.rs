@@ -169,6 +169,7 @@ impl Loopbacks {
                 .arg("-P")
                 .arg(target)
                 .kill_on_drop(true);
+            #[cfg(target_os = "linux")]
             unsafe {
                 cmd.pre_exec(|| {
                     // die together with the bridge process

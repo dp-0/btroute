@@ -44,3 +44,6 @@ core.*
 # Local bridge state, if a copy is ever placed in the repo
 bridged.tsv
 settings.conf
+
+# Local release packages (CI attaches these to GitHub Releases)
+dist/

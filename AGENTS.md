@@ -28,7 +28,7 @@ Cargo.toml                  workspace (members: crates/bt-bridge, crates/bridge)
 crates/bt-bridge/           library
   Cargo.toml                [lib] path = "lib.rs"
   lib.rs                    modules: audio, autostart, bt, engine, settings, state
-  bt.rs                     BlueZ via bluer: adapter, devices, pairing agent, A2DP profile
+  bt.rs                     BlueZ via bluer on Linux (adapter, devices, pairing, A2DP); other platforms report unavailable
   audio.rs                  pactl / pw-cli queries; pw-loopback lifecycle (Loopbacks)
   engine.rs                 window background engine on its own thread (Cmd / Event channels)
   state.rs                  bridged-phone state file (~/.config/bt-bridge/bridged.tsv)
@@ -86,8 +86,10 @@ and audio routing.
   GUI does not spawn `pw-loopback`. Routing there depends on PipeWire's own links.
   Confirm the intended behavior before changing it.
 - `sources_to_relay` is used only in tests.
-- The full crate does not build on macOS: `bluer` needs `libdbus`, which fails to
-  cross-compile here. Only `tray.rs` was checked for macOS, in an isolated crate.
+- macOS: the workspace type-checks (`cargo check --workspace --target aarch64-apple-darwin`).
+  Bluetooth is Linux-only: `bt.rs` keeps the same functions on every platform, and the
+  non-Linux versions return an error. Keep both versions in step when changing a function.
+- Not yet run on a real Mac.
 - Start-at-login and the close-to-tray setting were unit-tested for their file
   contents only, not run end to end.
 
