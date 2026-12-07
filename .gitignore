@@ -1,0 +1,46 @@
+# Rust / Cargo build output (the workspace target dir is at the root)
+/target/
+**/target/
+# Cargo.lock is kept: this repo ships binaries, so the lock pins their versions.
+
+# Backup and temporary files from editors and tools
+*.rs.bk
+*.orig
+*.rej
+*.tmp
+*.swp
+*~
+
+# Editors and IDEs
+.idea/
+.vscode/
+*.iml
+*.sublime-project
+*.sublime-workspace
+
+# OS files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+desktop.ini
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Claude Code local settings
+.claude/settings.local.json
+.claude/*.local.*
+
+# Debug symbols and crash dumps
+*.dSYM/
+*.pdb
+core
+core.*
+
+# Local bridge state, if a copy is ever placed in the repo
+bridged.tsv
+settings.conf

@@ -1,0 +1,17 @@
+[package]
+name = "bt-bridge"
+description = "Shared library: BlueZ and PipeWire helpers for BT Bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "bt_bridge"
+path = "lib.rs"
+
+[dependencies]
+anyhow = "1"
+bluer = { version = "0.17", features = ["bluetoothd"] }
+futures = "0.3"
+libc = "0.2"
+tokio = { version = "1", features = ["macros", "rt", "process", "time", "sync", "io-util"] }
