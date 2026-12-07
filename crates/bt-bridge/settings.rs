@@ -1,4 +1,4 @@
-//! User preferences, stored in `$XDG_CONFIG_HOME/bt-bridge/settings.conf` as
+//! User preferences, stored in `$XDG_CONFIG_HOME/btroute/settings.conf` as
 //! `key=value` lines. "Start at login" is not stored here: the autostart entry
 //! itself is the source of truth (see `autostart.rs`).
 
@@ -38,7 +38,7 @@ pub fn parse(text: &str) -> Settings {
 }
 
 pub fn state_path(config_home: &Path) -> PathBuf {
-    config_home.join("bt-bridge").join("settings.conf")
+    config_home.join("btroute").join("settings.conf")
 }
 
 pub fn save(config_home: &Path, s: &Settings) -> Result<()> {

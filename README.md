@@ -16,7 +16,7 @@ WirePlumber, BlueZ 5.72, X11).
 - macOS: see [macOS](#macos) below. The bridge itself needs Linux (BlueZ and PipeWire).
 
 Pair the phone with the laptop's Bluetooth (system Bluetooth settings or
-`bridge up` below) **first** — the bridge only relays an existing connection.
+`btroute up` below) **first** — the bridge only relays an existing connection.
 The GUI can also pair new devices (see [GUI](#gui-recommended)).
 
 ## Build
@@ -26,24 +26,24 @@ The project is a Cargo workspace with one binary and a shared library:
 | Crate | What it is |
 |---|---|
 | `crates/bt-bridge` | shared library (BlueZ, PipeWire, engine, settings, autostart) |
-| `crates/bridge` | the `bridge` binary: the window and the command-line tool |
+| `crates/btroute` | the `btroute` binary: the window and the command-line tool |
 
 ```sh
 cargo build --release
 cargo test --workspace
-# binary: target/release/bridge
+# binary: target/release/btroute
 ```
 
 One binary, two modes:
 
-- `bridge` with no arguments opens the window.
-- `bridge <command>` runs the command-line tool (see [CLI](#cli)).
-- `bridge --tray` opens the window hidden in the tray (used by start-at-login).
+- `btroute` with no arguments opens the window.
+- `btroute <command>` runs the command-line tool (see [CLI](#cli)).
+- `btroute --tray` opens the window hidden in the tray (used by start-at-login).
 
 ## GUI (recommended)
 
 ```sh
-./target/release/bridge
+./target/release/btroute
 ```
 
 Header (always visible):
@@ -61,12 +61,12 @@ Settings tab:
 - **Stay in the tray when the window is closed** (on by default). When off, closing
   the window quits the app (same as **Quit** in the tray menu).
 - **Start BT Bridge when I log in** (off by default). Linux: writes
-  `~/.config/autostart/bt-bridge.desktop`. macOS: writes
-  `~/Library/LaunchAgents/com.btbridge.gui.plist`. The entry runs `bridge --tray`,
+  `~/.config/autostart/btroute.desktop`. macOS: writes
+  `~/Library/LaunchAgents/com.btroute.app.plist`. The entry runs `btroute --tray`,
   which opens hidden in the tray. Unticking removes the file. The entry points at the
   binary that created it, so re-tick it after moving or rebuilding the app.
-- Preferences are saved in `$XDG_CONFIG_HOME/bt-bridge/settings.conf`
-  (default `~/.config/bt-bridge/settings.conf`).
+- Preferences are saved in `$XDG_CONFIG_HOME/btroute/settings.conf`
+  (default `~/.config/btroute/settings.conf`).
 
 Devices tab:
 
@@ -97,54 +97,54 @@ Each command matches a GUI control.
 
 ```sh
 # adapter, paired devices, sinks/sources, active loopbacks
-bridge status
+btroute status
 
 # power adapter, make it pairable/discoverable (default 300 s, 0 = forever)
-bridge up --name "Office Hub" --discoverable-secs 300
+btroute up --name "Office Hub" --discoverable-secs 300
 
 # list output devices; the * is the system default (GUI: output selector)
-bridge outputs
+btroute outputs
 
 # connect a paired device (GUI: Connect button)
-bridge connect B8:1E:A4:85:C7:20
+btroute connect B8:1E:A4:85:C7:20
 
 # bridge a phone (GUI: Bridge audio). Connects it, relays its audio,
 # prints the log, and releases the phone on Ctrl-C
-bridge audio on B8:1E:A4:85:C7:20
-bridge audio on B8:1E:A4:85:C7:20 --sink <NAME>   # NAME from `bridge outputs`
-bridge audio on B8:1E:A4:85:C7:20 --dry-run
+btroute audio on B8:1E:A4:85:C7:20
+btroute audio on B8:1E:A4:85:C7:20 --sink <NAME>   # NAME from `btroute outputs`
+btroute audio on B8:1E:A4:85:C7:20 --dry-run
 
 # stop the phone streaming to this laptop (phone stays connected)
-bridge audio off B8:1E:A4:85:C7:20
+btroute audio off B8:1E:A4:85:C7:20
 
 # relay every connected phone, not just one (advanced)
-bridge relay
-bridge relay --sink alsa_output.pci-0000_00_1f3.analog-stereo
-bridge relay --poll-ms 500          # poll interval in ms (default 500, minimum 100)
-bridge relay --dry-run              # print what it would link
+btroute relay
+btroute relay --sink alsa_output.pci-0000_00_1f3.analog-stereo
+btroute relay --poll-ms 500          # poll interval in ms (default 500, minimum 100)
+btroute relay --dry-run              # print what it would link
 
 # Bluetooth service log (GUI: Bluetooth Log tab)
-bridge logs                         # last 100 lines
-bridge logs -n 300
+btroute logs                         # last 100 lines
+btroute logs -n 300
 
 # start at login (GUI: Settings tab); with no argument, shows the state
-bridge autostart on
-bridge autostart off
-bridge autostart
+btroute autostart on
+btroute autostart off
+btroute autostart
 
 # settings (GUI: Settings tab)
-bridge settings                     # show
-bridge settings --stay-in-tray off
+btroute settings                     # show
+btroute settings --stay-in-tray off
 ```
 
 Pairing a new phone (the GUI's **New devices** section) is not in the CLI yet.
-Pair it from the GUI or your system Bluetooth settings, then use `bridge connect`.
+Pair it from the GUI or your system Bluetooth settings, then use `btroute connect`.
 
 ## How it works
 
 - Phone connects as a Bluetooth **A2DP source** → PipeWire exposes
   `bluez_input.<mac>` (one per streaming phone; several are supported).
-- **CLI relay** (`bridge relay`): polls `pactl`, picks the target sink (explicit
+- **CLI relay** (`btroute relay`): polls `pactl`, picks the target sink (explicit
   `--sink` or system default), and spawns one `pw-loopback -C <phone source> -P <sink>`
   per phone stream. It tears a loopback down when its stream disappears, the sink
   changes, or the relay stops.
@@ -154,24 +154,24 @@ Pair it from the GUI or your system Bluetooth settings, then use `bridge connect
 - Loopbacks are registered `kill_on_drop` and with `PR_SET_PDEATHSIG`, so they
   never outlive the relay/GUI process.
 - The GUI saves the bridged phone and its output to
-  `$XDG_CONFIG_HOME/bt-bridge/bridged.tsv` (default `~/.config/bt-bridge/bridged.tsv`).
+  `$XDG_CONFIG_HOME/btroute/bridged.tsv` (default `~/.config/btroute/bridged.tsv`).
   It is cleared when bridging stops.
 
 ## Troubleshooting
 
 - **`○ phone idle`, no sound** — start playback on the phone; confirm it is
-  connected to this laptop (`bridge status`, `●` in GUI). Sources appear as
+  connected to this laptop (`btroute status`, `●` in GUI). Sources appear as
   `bluez_input.*`; if none, the phone didn't open an A2DP stream.
 - **Wrong output device** — pick the output in the GUI combo box or pass
-  `--sink` to `bridge relay`. Names come from `pactl list sinks short` or
-  `bridge status`.
+  `--sink` to `btroute relay`. Names come from `pactl list sinks short` or
+  `btroute status`.
 - **Laptop not visible to the phone** — press **Make discoverable (60 s)** or
-  run `bridge up --discoverable-secs 0`, then pair in the phone's Bluetooth
+  run `btroute up --discoverable-secs 0`, then pair in the phone's Bluetooth
   settings.
 - **Check what's running** — `pgrep -af pw-loopback` (CLI relay links), `pw-top`
-  (streams), `bridge status` (active loopbacks), or the GUI Logs tab.
+  (streams), `btroute status` (active loopbacks), or the GUI Logs tab.
 - **Stale loopback after a crash** — `pkill -x pw-loopback` (or
-  `pkill -x bridge` for a stuck window); the next relay start re-syncs.
+  `pkill -x btroute` for a stuck window); the next relay start re-syncs.
 
 ## macOS
 
@@ -179,7 +179,7 @@ Pair it from the GUI or your system Bluetooth settings, then use `bridge connect
 - Bluetooth bridging does not work on macOS. BlueZ and PipeWire are Linux-only, so
   the bridge reports "Bluetooth bridging needs Linux with BlueZ" and cannot relay audio.
 - The whole workspace type-checks for macOS (`cargo check --workspace --target aarch64-apple-darwin`).
-  A native `cargo build --release -p bridge` on a Mac is the real test.
+  A native `cargo build --release -p btroute` on a Mac is the real test.
 
 ## Layout
 
@@ -193,11 +193,11 @@ crates/bt-bridge/           shared library (crate bt_bridge)
   state.rs                  saved bridged-phone state (bridged.tsv)
   settings.rs               user settings (settings.conf)
   autostart.rs              start-at-login entry (Linux .desktop, macOS LaunchAgent)
-crates/bridge/              the `bridge` binary
+crates/btroute/              the `btroute` binary
   main.rs                   argument parsing; no command opens the window
   gui.rs                    eframe/egui window and Settings tab
   tray.rs                   system tray (StatusNotifierItem on Linux, status item on macOS)
-  relay.rs                  CLI audio relay (used by `bridge audio on` and `bridge relay`)
+  relay.rs                  CLI audio relay (used by `btroute audio on` and `btroute relay`)
 ```
 
 Design notes and alternatives: `../bt-audio-bridge-research.md`.

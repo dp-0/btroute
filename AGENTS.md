@@ -6,7 +6,7 @@ for what the app does and how users run it.
 ## What this is
 
 A Linux-only Rust crate, `bt-bridge`, that routes audio from a Bluetooth-paired
-phone (A2DP source) to the laptop's PipeWire output. One binary, `bridge` (crate `crates/bridge`):
+phone (A2DP source) to the laptop's PipeWire output. One binary, `btroute` (crate `crates/btroute`):
 
 - No arguments: opens the window (eframe/egui, tray icon).
 - A command (`status`, `up`, `connect`, `audio`, `relay`, `logs`, `autostart`,
@@ -24,18 +24,18 @@ that are not used; check with grep before adding a new one.
 ## Layout
 
 ```
-Cargo.toml                  workspace (members: crates/bt-bridge, crates/bridge)
+Cargo.toml                  workspace (members: crates/bt-bridge, crates/btroute)
 crates/bt-bridge/           library
   Cargo.toml                [lib] path = "lib.rs"
   lib.rs                    modules: audio, autostart, bt, engine, settings, state
   bt.rs                     BlueZ via bluer on Linux (adapter, devices, pairing, A2DP); other platforms report unavailable
   audio.rs                  pactl / pw-cli queries; pw-loopback lifecycle (Loopbacks)
   engine.rs                 window background engine on its own thread (Cmd / Event channels)
-  state.rs                  bridged-phone state file (~/.config/bt-bridge/bridged.tsv)
-  settings.rs               user settings file (~/.config/bt-bridge/settings.conf)
+  state.rs                  bridged-phone state file (~/.config/btroute/bridged.tsv)
+  settings.rs               user settings file (~/.config/btroute/settings.conf)
   autostart.rs              start-at-login entry: Linux .desktop, macOS LaunchAgent; runs `--tray`
-crates/bridge/              the binary
-  Cargo.toml                [[bin]] bridge, path = "main.rs"
+crates/btroute/              the binary
+  Cargo.toml                [[bin]] btroute, path = "main.rs"
   main.rs                   argument parsing; no command opens the window
   gui.rs                    window (eframe/egui), Settings tab; run(start_hidden)
   tray.rs                   tray: StatusNotifierItem (ksni) on Linux, status item (tray-icon) on macOS
@@ -47,7 +47,7 @@ Each crate keeps its files flat in its own folder. There is no `src/` folder.
 ## Commands
 
 ```sh
-cargo build --release     # target/release/bridge
+cargo build --release     # target/release/btroute
 cargo test --workspace    # unit tests only; no Bluetooth or PipeWire needed
 cargo clippy --all-targets
 cargo fmt --check
@@ -56,11 +56,11 @@ cargo fmt --check
 Manual checks need a real adapter and a paired phone:
 
 ```sh
-cargo run -p bridge -- status
-cargo run -p bridge -- relay --dry-run
+cargo run -p btroute -- status
+cargo run -p btroute -- relay --dry-run
 ```
 
-Do not run `bridge up`, `bridge relay`, or the GUI on a machine you do not own
+Do not run `btroute up`, `btroute relay`, or the GUI on a machine you do not own
 or expect to change Bluetooth state. They change adapter power, discoverability,
 and audio routing.
 
@@ -109,6 +109,6 @@ and audio routing.
   tray, and start-at-login only. The bridge has no macOS audio backend, and the full
   crate does not build there yet (see Known gaps).
 - Platform-specific code uses `cfg(target_os = ...)`. The macOS tray dependency
-  (`tray-icon`) is declared in `crates/bridge/Cargo.toml` under `[target.'cfg(target_os = "macos")'.dependencies]`.
+  (`tray-icon`) is declared in `crates/btroute/Cargo.toml` under `[target.'cfg(target_os = "macos")'.dependencies]`.
 - No root is needed. Do not add steps that edit system or PipeWire configuration.
 - Commit only when the user asks.

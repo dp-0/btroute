@@ -1,12 +1,12 @@
 [package]
-name = "bridge"
+name = "btroute"
 description = "BT Bridge: phone Bluetooth audio to this laptop. No arguments opens the window; a command runs the CLI."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "bridge"
+name = "btroute"
 path = "main.rs"
 
 [dependencies]

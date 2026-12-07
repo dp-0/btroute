@@ -1,5 +1,5 @@
 //! "Start at login". Linux: an XDG autostart entry. macOS: a LaunchAgent.
-//! Both start `bridge --tray`, which opens hidden in the tray.
+//! Both start `btroute --tray`, which opens hidden in the tray.
 
 use std::path::PathBuf;
 
@@ -8,8 +8,8 @@ use anyhow::{Context, Result};
 /// Argument that makes the GUI start hidden in the tray.
 pub const ARG_TRAY: &str = "--tray";
 
-const DESKTOP_FILE: &str = "bt-bridge.desktop";
-const LAUNCH_AGENT_LABEL: &str = "com.btbridge.gui";
+const DESKTOP_FILE: &str = "btroute.desktop";
+const LAUNCH_AGENT_LABEL: &str = "com.btroute.app";
 
 /// Autostart entry file for this platform (may be unused on others).
 fn entry_path() -> PathBuf {
@@ -110,15 +110,15 @@ mod tests {
 
     #[test]
     fn desktop_entry_runs_app_hidden_in_tray() {
-        let text = desktop_entry("/opt/bt bridge/bridge");
-        assert!(text.contains("Exec=\"/opt/bt bridge/bridge\" --tray\n"));
+        let text = desktop_entry("/opt/btroute/btroute");
+        assert!(text.contains("Exec=\"/opt/btroute/btroute\" --tray\n"));
         assert!(text.starts_with("[Desktop Entry]\n"));
     }
 
     #[test]
     fn plist_runs_app_hidden_in_tray_and_escapes_path() {
-        let text = launch_agent_plist("/Users/a&b/bridge");
-        assert!(text.contains("<string>/Users/a&amp;b/bridge</string>"));
+        let text = launch_agent_plist("/Users/a&b/btroute");
+        assert!(text.contains("<string>/Users/a&amp;b/btroute</string>"));
         assert!(text.contains("<string>--tray</string>"));
         assert!(text.contains("<key>RunAtLoad</key>"));
     }

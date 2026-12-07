@@ -3,6 +3,7 @@
 //! (used by start-at-login).
 
 mod gui;
+mod icon;
 mod relay;
 mod tray;
 
@@ -13,7 +14,7 @@ use bt_bridge::{audio, autostart, bt, settings, state};
 
 #[derive(Parser)]
 #[command(
-    name = "bridge",
+    name = "btroute",
     version,
     about = "Phone → laptop → speaker Bluetooth audio bridge (Linux). No command opens the window."
 )]
@@ -232,7 +233,7 @@ async fn up(name: Option<String>, discoverable_secs: u32) -> Result<()> {
         "  powered={} discoverable={} pairable={} (discoverable for {}s)",
         state.powered, state.discoverable, state.pairable, discoverable_secs
     );
-    println!("pair your phone now, then run: bridge audio on <ADDRESS>");
+    println!("pair your phone now, then run: btroute audio on <ADDRESS>");
     Ok(())
 }
 

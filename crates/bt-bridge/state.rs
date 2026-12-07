@@ -39,7 +39,7 @@ pub fn config_home() -> PathBuf {
 }
 
 pub fn state_path(config_home: &Path) -> PathBuf {
-    config_home.join("bt-bridge").join("bridged.tsv")
+    config_home.join("btroute").join("bridged.tsv")
 }
 
 pub fn save(config_home: &Path, entries: &[Entry]) -> Result<()> {

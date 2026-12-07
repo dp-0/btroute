@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/bt-bridge", "crates/bridge"]
+members = ["crates/bt-bridge", "crates/btroute"]
 
 [workspace.package]
 version = "0.1.0"
