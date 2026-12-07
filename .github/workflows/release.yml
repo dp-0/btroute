@@ -30,15 +30,43 @@ jobs:
         run: |
           NAME="btroute-${TAG}-linux-x86_64"
           mkdir -p dist/"$NAME"
-          cp target/release/btroute dist/"$NAME"/
-          cp README.md dist/"$NAME"/
+          cp target/release/btroute README.md dist/"$NAME"/
           tar -czf "dist/$NAME.tar.gz" -C dist "$NAME"
-          (cd dist && sha256sum "$NAME.tar.gz" > SHA256SUMS)
+          (cd dist && sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256")
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/*.tar.gz dist/SHA256SUMS \
+          gh release create "$TAG" dist/*.tar.gz dist/*.sha256 \
             --title "$TAG" --generate-notes
+
+  macos:
+    # Runs after the Linux job so the release exists before macOS files are added.
+    needs: linux
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binary
+        run: cargo build --release --locked -p btroute
+
+      - name: Package
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          NAME="btroute-${TAG}-macos-arm64"
+          mkdir -p dist/"$NAME"
+          cp target/release/btroute README.md dist/"$NAME"/
+          tar -czf "dist/$NAME.tar.gz" -C dist "$NAME"
+          (cd dist && shasum -a 256 "$NAME.tar.gz" > "$NAME.tar.gz.sha256")
+
+      - name: Attach to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release upload "$TAG" dist/*.tar.gz dist/*.sha256 --clobber
