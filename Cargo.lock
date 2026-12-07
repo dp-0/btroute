@@ -295,7 +295,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "bridge"
+name = "bt-bridge"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bluer",
+ "futures",
+ "libc",
+ "tokio",
+]
+
+[[package]]
+name = "btroute"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -305,17 +316,6 @@ dependencies = [
  "ksni",
  "tokio",
  "tray-icon",
-]
-
-[[package]]
-name = "bt-bridge"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "bluer",
- "futures",
- "libc",
- "tokio",
 ]
 
 [[package]]
