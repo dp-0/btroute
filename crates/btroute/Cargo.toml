@@ -18,6 +18,3 @@ tokio = { version = "1", features = ["macros", "rt", "signal", "time"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ksni = { version = "0.3", features = ["blocking"] }
-
-[target.'cfg(target_os = "macos")'.dependencies]
-tray-icon = "0.28"

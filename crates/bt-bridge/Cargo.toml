@@ -13,7 +13,7 @@ path = "lib.rs"
 anyhow = "1"
 tokio = { version = "1", features = ["macros", "rt", "process", "time", "sync", "io-util"] }
 
-# Bluetooth (BlueZ) exists only on Linux. bt.rs reports "unavailable" on other platforms.
+# Bluetooth (BlueZ) is Linux-only.
 [target.'cfg(target_os = "linux")'.dependencies]
 bluer = { version = "0.17", features = ["bluetoothd"] }
 futures = "0.3"

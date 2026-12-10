@@ -33,12 +33,12 @@ crates/bt-bridge/           library
   engine.rs                 window background engine on its own thread (Cmd / Event channels)
   state.rs                  bridged-phone state file (~/.config/btroute/bridged.tsv)
   settings.rs               user settings file (~/.config/btroute/settings.conf)
-  autostart.rs              start-at-login entry: Linux .desktop, macOS LaunchAgent; runs `--tray`
+  autostart.rs              start-at-login entry: XDG .desktop; runs `--tray`
 crates/btroute/              the binary
   Cargo.toml                [[bin]] btroute, path = "main.rs"
   main.rs                   argument parsing; no command opens the window
   gui.rs                    window (eframe/egui), Settings tab; run(start_hidden)
-  tray.rs                   tray: StatusNotifierItem (ksni) on Linux, status item (tray-icon) on macOS
+  tray.rs                   tray: StatusNotifierItem (ksni)
   relay.rs                  CLI relay loop
 ```
 
@@ -86,13 +86,9 @@ and audio routing.
   GUI does not spawn `pw-loopback`. Routing there depends on PipeWire's own links.
   Confirm the intended behavior before changing it.
 - `sources_to_relay` is used only in tests.
-- macOS: the workspace type-checks (`cargo check --workspace --target aarch64-apple-darwin`).
-  Bluetooth is Linux-only: `bt.rs` keeps the same functions on every platform, and the
-  non-Linux versions return an error. Keep both versions in step when changing a function.
-- Not yet run on a real Mac.
-- Mac bridging is out of scope. macOS has no public API for an app to receive a phone's
-  A2DP music stream, so there is no audio source to relay. Do not design a macOS audio
-  backend for the bridge; Mac support stays limited to the GUI, tray, and start-at-login.
+- Linux only. macOS is not supported and not planned: it has no public API for an app to
+  receive a phone's A2DP music stream, so there is no audio source to relay. Do not add
+  macOS or Windows code paths, stubs, or CI builds.
 - Start-at-login and the close-to-tray setting were unit-tested for their file
   contents only, not run end to end.
 
@@ -108,10 +104,8 @@ and audio routing.
 ## Environment notes
 
 - Target platform: Linux with BlueZ, PipeWire, WirePlumber, `pactl`, `pw-cli`,
-  `pw-loopback`, and `journalctl` on `PATH`. macOS support is intended for the GUI,
-  tray, and start-at-login only. The bridge has no macOS audio backend, and the full
-  crate does not build there yet (see Known gaps).
-- Platform-specific code uses `cfg(target_os = ...)`. The macOS tray dependency
-  (`tray-icon`) is declared in `crates/btroute/Cargo.toml` under `[target.'cfg(target_os = "macos")'.dependencies]`.
+  `pw-loopback`, and `journalctl` on `PATH`. macOS is not supported.
+- Platform-specific code is Linux-only, and `cfg(target_os = "linux")` is used only where
+  a Linux API is needed (for example `PR_SET_PDEATHSIG` in `audio.rs`).
 - No root is needed. Do not add steps that edit system or PipeWire configuration.
 - Commit only when the user asks.

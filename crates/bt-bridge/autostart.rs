@@ -1,5 +1,5 @@
-//! "Start at login". Linux: an XDG autostart entry. macOS: a LaunchAgent.
-//! Both start `btroute --tray`, which opens hidden in the tray.
+//! "Start at login": an XDG autostart entry that runs `btroute --tray`, which
+//! opens hidden in the tray.
 
 use std::path::PathBuf;
 
@@ -9,25 +9,12 @@ use anyhow::{Context, Result};
 pub const ARG_TRAY: &str = "--tray";
 
 const DESKTOP_FILE: &str = "btroute.desktop";
-const LAUNCH_AGENT_LABEL: &str = "com.btroute.app";
 
-/// Autostart entry file for this platform (may be unused on others).
+/// Autostart entry file.
 fn entry_path() -> PathBuf {
-    if cfg!(target_os = "macos") {
-        home()
-            .join("Library/LaunchAgents")
-            .join(format!("{LAUNCH_AGENT_LABEL}.plist"))
-    } else {
-        crate::state::config_home()
-            .join("autostart")
-            .join(DESKTOP_FILE)
-    }
-}
-
-fn home() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default()
+    crate::state::config_home()
+        .join("autostart")
+        .join(DESKTOP_FILE)
 }
 
 /// XDG autostart desktop entry that runs `exe --tray`.
@@ -43,35 +30,6 @@ pub fn desktop_entry(exe: &str) -> String {
     )
 }
 
-/// LaunchAgent property list that runs `exe --tray` at login.
-pub fn launch_agent_plist(exe: &str) -> String {
-    let exe = xml_escape(exe);
-    format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
-         <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
-         <plist version=\"1.0\">\n\
-         <dict>\n\
-         \t<key>Label</key>\n\
-         \t<string>{LAUNCH_AGENT_LABEL}</string>\n\
-         \t<key>ProgramArguments</key>\n\
-         \t<array>\n\
-         \t\t<string>{exe}</string>\n\
-         \t\t<string>{ARG_TRAY}</string>\n\
-         \t</array>\n\
-         \t<key>RunAtLoad</key>\n\
-         \t<true/>\n\
-         </dict>\n\
-         </plist>\n"
-    )
-}
-
-fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-}
-
 /// Whether the autostart entry exists.
 pub fn is_enabled() -> bool {
     entry_path().is_file()
@@ -79,24 +37,16 @@ pub fn is_enabled() -> bool {
 
 /// Adds or removes the autostart entry for the current executable.
 pub fn set_enabled(on: bool) -> Result<()> {
-    if !cfg!(any(target_os = "linux", target_os = "macos")) {
-        anyhow::bail!("start at login is only supported on Linux and macOS");
-    }
     let path = entry_path();
     if !on {
         if path.exists() {
-            std::fs::remove_file(&path)
-                .with_context(|| format!("removing {}", path.display()))?;
+            std::fs::remove_file(&path).with_context(|| format!("removing {}", path.display()))?;
         }
         return Ok(());
     }
     let exe = std::env::current_exe().context("finding the app's executable path")?;
     let exe = exe.to_string_lossy();
-    let contents = if cfg!(target_os = "macos") {
-        launch_agent_plist(&exe)
-    } else {
-        desktop_entry(&exe)
-    };
+    let contents = desktop_entry(&exe);
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
@@ -113,13 +63,5 @@ mod tests {
         let text = desktop_entry("/opt/btroute/btroute");
         assert!(text.contains("Exec=\"/opt/btroute/btroute\" --tray\n"));
         assert!(text.starts_with("[Desktop Entry]\n"));
-    }
-
-    #[test]
-    fn plist_runs_app_hidden_in_tray_and_escapes_path() {
-        let text = launch_agent_plist("/Users/a&b/btroute");
-        assert!(text.contains("<string>/Users/a&amp;b/btroute</string>"));
-        assert!(text.contains("<string>--tray</string>"));
-        assert!(text.contains("<key>RunAtLoad</key>"));
     }
 }

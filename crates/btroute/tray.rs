@@ -1,6 +1,5 @@
 //! System tray icon. Runs alongside the window and reports user choices to it
-//! over a channel. Linux uses StatusNotifierItem (ksni); macOS uses a status
-//! item (tray-icon). Both produce the same `TrayMsg`s and show `icon::rgba`.
+//! over a channel. Uses StatusNotifierItem (ksni) and shows `icon::rgba`.
 
 pub const MENU_SHOW: &str = "Show window";
 pub const MENU_QUIT: &str = "Quit";
@@ -14,7 +13,6 @@ pub enum TrayMsg {
     Quit,
 }
 
-#[cfg(target_os = "linux")]
 mod linux {
     use std::sync::mpsc::Sender;
 
@@ -90,75 +88,7 @@ mod linux {
     }
 }
 
-#[cfg(target_os = "linux")]
 pub use linux::{spawn, TrayHandle};
-
-#[cfg(target_os = "macos")]
-mod macos {
-    use std::sync::mpsc::Sender;
-    use std::time::Duration;
-
-    use eframe::egui;
-    use tray_icon::menu::{Menu, MenuEvent, MenuItem};
-    use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-
-    use super::{TrayMsg, MENU_QUIT, MENU_SHOW, TRAY_ICON_SIZE};
-    use crate::icon;
-
-    pub type TrayHandle = TrayIcon;
-
-    /// Creates the status item. Must run on the main thread (it does: the window
-    /// is created in `run_native`). Keep the returned handle alive.
-    pub fn spawn(tx: Sender<TrayMsg>, ctx: egui::Context) -> anyhow::Result<TrayHandle> {
-        let show = MenuItem::new(MENU_SHOW, true, None);
-        let quit = MenuItem::new(MENU_QUIT, true, None);
-        let menu = Menu::new();
-        menu.append(&show)?;
-        menu.append(&quit)?;
-        let (show_id, quit_id) = (show.id().clone(), quit.id().clone());
-
-        let icon = Icon::from_rgba(icon::rgba(TRAY_ICON_SIZE), TRAY_ICON_SIZE, TRAY_ICON_SIZE)?;
-        let tray = TrayIconBuilder::new()
-            .with_tooltip("BT Bridge")
-            .with_menu(Box::new(menu))
-            .with_icon(icon)
-            .build()?;
-
-        // Menu and click events arrive on global channels; forward them to the window.
-        std::thread::spawn(move || loop {
-            while let Ok(ev) = MenuEvent::receiver().try_recv() {
-                let msg = if ev.id == show_id {
-                    Some(TrayMsg::Show)
-                } else if ev.id == quit_id {
-                    Some(TrayMsg::Quit)
-                } else {
-                    None
-                };
-                if let Some(msg) = msg {
-                    let _ = tx.send(msg);
-                    ctx.request_repaint();
-                }
-            }
-            while let Ok(ev) = TrayIconEvent::receiver().try_recv() {
-                if let TrayIconEvent::Click {
-                    button: MouseButton::Left,
-                    button_state: MouseButtonState::Up,
-                    ..
-                } = ev
-                {
-                    let _ = tx.send(TrayMsg::Show);
-                    ctx.request_repaint();
-                }
-            }
-            std::thread::sleep(Duration::from_millis(50));
-        });
-
-        Ok(tray)
-    }
-}
-
-#[cfg(target_os = "macos")]
-pub use macos::{spawn, TrayHandle};
 
 #[cfg(test)]
 mod tests {

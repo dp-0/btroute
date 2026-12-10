@@ -13,7 +13,7 @@ WirePlumber, BlueZ 5.72, X11).
 - Tools on `PATH`: `pactl`, `pw-cli`, `pw-loopback` (CLI relay), `journalctl`
   (GUI Bluetooth Log tab). Handy for debugging: `pw-top`.
 - A logged-in desktop session (GUI needs `DISPLAY`)
-- macOS: see [macOS](#macos) below. The bridge itself needs Linux (BlueZ and PipeWire).
+- Linux only. The bridge needs BlueZ and PipeWire.
 
 Pair the phone with the laptop's Bluetooth (system Bluetooth settings or
 `btroute up` below) **first** — the bridge only relays an existing connection.
@@ -60,9 +60,8 @@ Settings tab:
 
 - **Stay in the tray when the window is closed** (on by default). When off, closing
   the window quits the app (same as **Quit** in the tray menu).
-- **Start BT Bridge when I log in** (off by default). Linux: writes
-  `~/.config/autostart/btroute.desktop`. macOS: writes
-  `~/Library/LaunchAgents/com.btroute.app.plist`. The entry runs `btroute --tray`,
+- **Start BT Bridge when I log in** (off by default). Writes
+  `~/.config/autostart/btroute.desktop`. The entry runs `btroute --tray`,
   which opens hidden in the tray. Unticking removes the file. The entry points at the
   binary that created it, so re-tick it after moving or rebuilding the app.
 - Preferences are saved in `$XDG_CONFIG_HOME/btroute/settings.conf`
@@ -173,18 +172,6 @@ Pair it from the GUI or your system Bluetooth settings, then use `btroute connec
 - **Stale loopback after a crash** — `pkill -x pw-loopback` (or
   `pkill -x btroute` for a stuck window); the next relay start re-syncs.
 
-## macOS
-
-- The window, Settings tab, status-bar (tray) icon, and start at login build on macOS.
-- Bluetooth bridging does not work on macOS and is not planned. BlueZ and PipeWire are
-  Linux-only, and macOS has no public API that lets an app receive a phone's music stream
-  (A2DP) over Bluetooth. Phones show up on a Mac only as a microphone input (the hands-free
-  profile), not as a music source. The bridge reports "Bluetooth bridging needs Linux with
-  BlueZ" and cannot relay audio. For phone music on a Mac, use AirPlay or Spotify Connect
-  instead; the app is not involved in that path.
-- The whole workspace type-checks for macOS (`cargo check --workspace --target aarch64-apple-darwin`).
-  A native `cargo build --release -p btroute` on a Mac is the real test.
-
 ## Layout
 
 ```
@@ -196,11 +183,11 @@ crates/bt-bridge/           shared library (crate bt_bridge)
   engine.rs                 background engine used by the window (Cmd/Event channels)
   state.rs                  saved bridged-phone state (bridged.tsv)
   settings.rs               user settings (settings.conf)
-  autostart.rs              start-at-login entry (Linux .desktop, macOS LaunchAgent)
+  autostart.rs              start-at-login entry (XDG .desktop)
 crates/btroute/              the `btroute` binary
   main.rs                   argument parsing; no command opens the window
   gui.rs                    eframe/egui window and Settings tab
-  tray.rs                   system tray (StatusNotifierItem on Linux, status item on macOS)
+  tray.rs                   system tray (StatusNotifierItem)
   relay.rs                  CLI audio relay (used by `btroute audio on` and `btroute relay`)
 ```
 
