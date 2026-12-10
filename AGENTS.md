@@ -90,6 +90,9 @@ and audio routing.
   Bluetooth is Linux-only: `bt.rs` keeps the same functions on every platform, and the
   non-Linux versions return an error. Keep both versions in step when changing a function.
 - Not yet run on a real Mac.
+- Mac bridging is out of scope. macOS has no public API for an app to receive a phone's
+  A2DP music stream, so there is no audio source to relay. Do not design a macOS audio
+  backend for the bridge; Mac support stays limited to the GUI, tray, and start-at-login.
 - Start-at-login and the close-to-tray setting were unit-tested for their file
   contents only, not run end to end.
 

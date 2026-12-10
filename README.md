@@ -176,8 +176,12 @@ Pair it from the GUI or your system Bluetooth settings, then use `btroute connec
 ## macOS
 
 - The window, Settings tab, status-bar (tray) icon, and start at login build on macOS.
-- Bluetooth bridging does not work on macOS. BlueZ and PipeWire are Linux-only, so
-  the bridge reports "Bluetooth bridging needs Linux with BlueZ" and cannot relay audio.
+- Bluetooth bridging does not work on macOS and is not planned. BlueZ and PipeWire are
+  Linux-only, and macOS has no public API that lets an app receive a phone's music stream
+  (A2DP) over Bluetooth. Phones show up on a Mac only as a microphone input (the hands-free
+  profile), not as a music source. The bridge reports "Bluetooth bridging needs Linux with
+  BlueZ" and cannot relay audio. For phone music on a Mac, use AirPlay or Spotify Connect
+  instead; the app is not involved in that path.
 - The whole workspace type-checks for macOS (`cargo check --workspace --target aarch64-apple-darwin`).
   A native `cargo build --release -p btroute` on a Mac is the real test.
 
